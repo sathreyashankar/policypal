@@ -1,24 +1,24 @@
 import numpy as np
 import requests
 import sys
-from store import open_store
+from vector_store import get_collection
 
 OLLAMA = "http://localhost:11434/api"
-SEARCH_MODEL = "nomic-embed-text"
+retreive_MODEL = "nomic-embed-text"
 ANSWER_MODEL = "qwen2.5:3b"
 NOT_FOUND = "Sorry, PolicyPal has no document about that."
 
 
 def to_numbers(text, kind):
     reply = requests.post(f"{OLLAMA}/embed", timeout=300, json={
-        "model": SEARCH_MODEL,
-        "input": f"search_{kind}: {text}",
+        "model": retreive_MODEL,
+        "input": f"retreive_{kind}: {text}",
     })
     reply.raise_for_status()
     numbers = np.array(reply.json()["embeddings"][0])
     return numbers / np.linalg.norm(numbers)
 
-def write_answer(question, found):
+def generate_answer(question, found):
     text = "\n\n".join(piece["text"] for piece in found)
     prompt = f"""Answer the question using only the text below.
 If the answer is not in the text, reply with exactly: {NOT_FOUND}
@@ -37,10 +37,10 @@ Question: {question}"""
     reply.raise_for_status()
     return reply.json()["response"].strip()
 
-def search(question, how_many=3):
-    results = open_store().query(
+def retreive(question, top_k=3):
+    results = get_collection().query(
         query_embeddings=[to_numbers(question, "query").tolist()],
-        n_results=how_many,
+        n_results=top_k,
     )
     found = []
     for text, info, distance in zip(
@@ -56,8 +56,8 @@ def search(question, how_many=3):
 
 
 def ask(question):
-    found = search(question)
-    answer = write_answer(question, found)
+    found = retreive(question)
+    answer = generate_answer(question, found)
     return answer, found
 
 

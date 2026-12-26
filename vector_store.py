@@ -4,7 +4,7 @@ from chromadb.config import Settings
 client = chromadb.PersistentClient(path="db", settings=Settings(anonymized_telemetry=False))
 
 
-def empty_store():
+def reset_collection():
     if "pieces" in [collection.name for collection in client.list_collections()]:
         client.delete_collection("pieces")
     return client.create_collection(
@@ -14,5 +14,5 @@ def empty_store():
     )
 
 
-def open_store():
+def get_collection():
     return client.get_collection("pieces", embedding_function=None)

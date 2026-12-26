@@ -8,7 +8,7 @@ question = st.text_input("Ask about company documents")
 
 if question:
     try:
-        with st.spinner("Searching..."):
+        with st.spinner("retreiveing..."):
             answer, found = ask(question)
     except FileNotFoundError:
         st.error("Run this first: python prepare.py")

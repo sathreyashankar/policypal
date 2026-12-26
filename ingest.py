@@ -1,10 +1,10 @@
 from pathlib import Path
-from store import empty_store
-from rag import to_numbers
+from vector_store import reset_collection
+from rag import embed
 
 import pymupdf
 
-def cut(text, size=60, overlap=15):
+def chunk_text(text, size=60, overlap=15):
     words = text.split()
     pieces = []
     start = 0
@@ -16,14 +16,14 @@ def cut(text, size=60, overlap=15):
     return pieces
 
 if __name__ == "__main__":
-    store = empty_store()
+    store = reset_collection()
     for path in sorted(Path("documents").glob("*.pdf")):
         for page_number, page in enumerate(pymupdf.open(path), start=1):
-            for number, text in enumerate(cut(page.get_text()), start=1):
+            for number, text in enumerate(chunk_text(page.get_text()), start=1):
                 store.add(
                     ids=[f"{path.name}-{page_number}-{number}"],
                     documents=[text],
-                    embeddings=[to_numbers(text, "document").tolist()],
+                    embeddings=[embed(text, "document").tolist()],
                     metadatas=[{"file": path.name, "page": page_number}],
                 )
         print("Read", path.name)
