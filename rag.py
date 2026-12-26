@@ -9,7 +9,7 @@ ANSWER_MODEL = "qwen2.5:3b"
 NOT_FOUND = "Sorry, PolicyPal has no document about that."
 
 
-def to_numbers(text, kind):
+def embed(text, kind):
     reply = requests.post(f"{OLLAMA}/embed", timeout=300, json={
         "model": retreive_MODEL,
         "input": f"retreive_{kind}: {text}",
@@ -39,7 +39,7 @@ Question: {question}"""
 
 def retreive(question, top_k=3):
     results = get_collection().query(
-        query_embeddings=[to_numbers(question, "query").tolist()],
+        query_embeddings=[embed(question, "query").tolist()],
         n_results=top_k,
     )
     found = []
