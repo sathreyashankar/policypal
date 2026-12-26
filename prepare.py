@@ -1,9 +1,8 @@
-import json
 from pathlib import Path
+from store import empty_store
+from rag import to_numbers
 
 import pymupdf
-
-from rag import to_numbers
 
 def cut(text, size=60, overlap=15):
     words = text.split()
@@ -16,20 +15,16 @@ def cut(text, size=60, overlap=15):
         start += size - overlap
     return pieces
 
-
 if __name__ == "__main__":
-    all_pieces = []
+    store = empty_store()
     for path in sorted(Path("documents").glob("*.pdf")):
         for page_number, page in enumerate(pymupdf.open(path), start=1):
-            for text in cut(page.get_text()):
-                all_pieces.append({
-                    "text": text,
-                    "file": path.name,
-                    "page": page_number,
-                    "numbers": to_numbers(text, "document").tolist(),
-                })
+            for number, text in enumerate(cut(page.get_text()), start=1):
+                store.add(
+                    ids=[f"{path.name}-{page_number}-{number}"],
+                    documents=[text],
+                    embeddings=[to_numbers(text, "document").tolist()],
+                    metadatas=[{"file": path.name, "page": page_number}],
+                )
         print("Read", path.name)
-
-    with open("pieces.json", "w", encoding="utf-8") as file:
-        json.dump(all_pieces, file)
-    print("Saved", len(all_pieces), "pieces")
+    print("Saved", store.count(), "pieces")

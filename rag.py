@@ -1,7 +1,7 @@
 import numpy as np
 import requests
-import json
 import sys
+from store import open_store
 
 OLLAMA = "http://localhost:11434/api"
 SEARCH_MODEL = "nomic-embed-text"
@@ -37,17 +37,26 @@ Question: {question}"""
     reply.raise_for_status()
     return reply.json()["response"].strip()
 
-def search(question, pieces, how_many=3):
-    question_numbers = to_numbers(question, "query")
-    for piece in pieces:
-        piece["score"] = float(question_numbers @ np.array(piece["numbers"]))
-    return sorted(pieces, key=lambda piece: piece["score"], reverse=True)[:how_many]
+def search(question, how_many=3):
+    results = open_store().query(
+        query_embeddings=[to_numbers(question, "query").tolist()],
+        n_results=how_many,
+    )
+    found = []
+    for text, info, distance in zip(
+        results["documents"][0], results["metadatas"][0], results["distances"][0]
+    ):
+        found.append({
+            "text": text,
+            "file": info["file"],
+            "page": info["page"],
+            "score": 1 - distance,
+        })
+    return found
 
 
 def ask(question):
-    with open("pieces.json", encoding="utf-8") as file:
-        pieces = json.load(file)
-    found = search(question, pieces)
+    found = search(question)
     answer = write_answer(question, found)
     return answer, found
 
