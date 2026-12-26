@@ -1,7 +1,9 @@
+import json
 from pathlib import Path
 
 import pymupdf
 
+from rag import to_numbers
 
 def cut(text, size=60, overlap=15):
     words = text.split()
@@ -24,8 +26,10 @@ if __name__ == "__main__":
                     "text": text,
                     "file": path.name,
                     "page": page_number,
+                    "numbers": to_numbers(text, "document").tolist(),
                 })
+        print("Read", path.name)
 
-    for piece in all_pieces:
-        print(f"{piece['file']}, page {piece['page']}: {piece['text']}\n")
-    print("Total pieces:", len(all_pieces))
+    with open("pieces.json", "w", encoding="utf-8") as file:
+        json.dump(all_pieces, file)
+    print("Saved", len(all_pieces), "pieces")
