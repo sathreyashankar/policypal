@@ -2,7 +2,7 @@ import requests
 
 OLLAMA = "http://localhost:11434/api"
 ANSWER_MODEL = "qwen2.5:3b"
-NOT_FOUND = "I couldn't find that in the documents."
+NOT_FOUND = "Sorry, PolicyPal has no document about that."
 
 
 def write_answer(question, found):
