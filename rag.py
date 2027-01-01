@@ -3,12 +3,14 @@ import sys
 import numpy as np
 import requests
 
+from access import get_allowed_documents
+
 from vector_store import get_collection
 
 OLLAMA = "http://localhost:11434/api"
 EMBED_MODEL = "nomic-embed-text"
 ANSWER_MODEL = "qwen2.5:3b"
-NOT_FOUND = "Sorry, PolicyPal has no document about that."
+NOT_FOUND = "I couldn't find an answer in the documents available to you."
 
 
 def embed(text, kind):
@@ -23,14 +25,26 @@ def embed(text, kind):
     return numbers / np.linalg.norm(numbers)
 
 
-def retrieve(question, top_k=3):
+def retrieve(question, role="employee", top_k=3):
+
+    allowed_documents = get_allowed_documents(role)
+
     results = get_collection().query(
         query_embeddings=[embed(question, "query").tolist()],
         n_results=top_k,
+        where={
+            "file": {
+                "$in": list(allowed_documents)
+            }
+        }
     )
+
     found = []
+
     for text, info, distance in zip(
-        results["documents"][0], results["metadatas"][0], results["distances"][0]
+        results["documents"][0],
+        results["metadatas"][0],
+        results["distances"][0]
     ):
         found.append({
             "text": text,
@@ -38,6 +52,7 @@ def retrieve(question, top_k=3):
             "page": info["page"],
             "score": 1 - distance,
         })
+
     return found
 
 
@@ -61,9 +76,15 @@ Question: {question}"""
     return reply.json()["response"].strip()
 
 
-def ask(question):
-    found = retrieve(question)
+def ask(question, role="employee"):
+
+    found = retrieve(question, role=role)
+
+    if not found:
+        return NOT_FOUND, []
+
     answer = generate_answer(question, found)
+
     return answer, found
 
 
